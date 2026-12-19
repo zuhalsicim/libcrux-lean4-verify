@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lean-proofs:
+    name: Lean 4.36.0 Proofs & Axiom Audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Show Lean and Lake versions
+        run: |
+          lean --version
+          lake --version
+
+      - name: Build Lean 4 proof suite
+        run: lake build
+
+      - name: Verify zero sorry, zero custom axioms, zero Classical.choice
+        run: |
+          set -euo pipefail
+          if grep -rnE '(^|[[:space:]])(sorry|axiom)[[:space:]]' LibcruxVerify/Secrets.lean LibcruxVerify/MlKemArithmetic.lean; then
+            echo "Found forbidden sorry or custom axiom declaration."
+            exit 1
+          fi
+          OUTPUT="$(lake env lean LibcruxVerify/AxiomCheck.lean 2>&1)"
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -qE 'sorryAx|Classical\.choice|ofReduceBool|trustCompiler'; then
+            echo "Forbidden axiom detected in AxiomCheck output."
+            exit 1
+          fi
+          COUNT="$(echo "$OUTPUT" | grep -c "^'LibcruxVerify\.")"
+          echo "Verified $COUNT theorems with zero sorryAx and zero Classical.choice."
+          test "$COUNT" -eq 75
+
+  rust-oracle:
+    name: Zero-Unsafe Rust Differential Oracle
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-oracle
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run exhaustive differential tests
+        run: cargo test -- --nocapture
+
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
