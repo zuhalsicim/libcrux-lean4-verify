@@ -2,6 +2,14 @@
 
 Constructive Lean 4.36.0 proofs and a zero-unsafe Rust differential oracle for constant-time integer primitives in `libcrux-secrets` and portable field arithmetic in `libcrux-ml-kem`.
 
+## Quickstart
+
+```bash
+cd lean && lake build
+lake env lean LibcruxVerify/AxiomCheck.lean
+cd ../rust-oracle && cargo test
+```
+
 ## Context and Upstream Sources
 
 `celabshq/libcrux` is replacing its F* proofs with Lean proofs (`celabshq/libcrux#1700`) and closing lax verification obligations on Barrett reduction (`celabshq/libcrux#1695`), alongside Rust-to-Lean 4 extraction work in `pereq-dev/hax` (`pereq-dev/hax#2425`).
@@ -89,6 +97,11 @@ cargo test
         ├── secrets.rs              # ct_mask, select, cswap, is_all_zero oracle
         └── ml_kem.rs               # Barrett, Montgomery, canonicalization oracle
 ```
+
+## Scope and Limits
+
+- Verifies functional bit-exactness and arithmetic range bounds for transcribed portable scalar primitives from `libcrux-secrets` and `libcrux-ml-kem` in Lean 4.36.0, paired with an exhaustive and dense-grid safe Rust differential oracle.
+- Proofs operate on a manual Lean transcription rather than direct `hax` AST extraction from the upstream workspace, and verify branch-free bit-level expressions rather than microarchitectural cycle timing on physical CPUs.
 
 ## License
 
