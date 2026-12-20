@@ -1,6 +1,6 @@
 [package]
 name = "libcrux-lean4-oracle"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 description = "Zero-unsafe exhaustive differential verifier for Lean 4 models of libcrux-secrets and libcrux-ml-kem"
 license = "MIT"
